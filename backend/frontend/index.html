@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReStart, together.</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --sage: #8FA893;
+      --sage-dark: #637E68;
+      --sage-light: #EBF1EC;
+      --white: #FFFFFF;
+      --black: #141815;
+      --muted: #556058;
+      --border: #D5E0D7;
+      --danger: #B83A3A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--sage-light);
+      color: var(--black);
+      min-height: 100vh;
+      padding-bottom: 110px;
+    }
+
+    /* Login View */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(180deg, var(--sage) 0%, var(--sage-light) 65%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--white);
+      border: 1.5px solid var(--black);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 28px rgba(20, 24, 21, 0.12);
+    }
+
+    .brand-badge {
+      display: inline-block;
+      background: var(--sage);
+      color: var(--black);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--black);
+      margin-bottom: 12px;
+    }
+
+    .login-card h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      color: var(--black);
+    }
+
+    .login-card p.tagline {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--black);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--black);
+      background: var(--white);
+      margin-bottom: 14px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--black);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--black);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--sage); color: var(--black); }
+    .btn-primary:hover { background: var(--sage-dark); color: var(--white); }
+    .btn-dark { background: var(--black); color: var(--white); }
+    .btn-outline { background: var(--white); color: var(--black); }
+
+    /* Upper Banner */
+    .top-banner {
+      background: var(--sage);
+      color: var(--black);
+      border-bottom: 1.5px solid var(--black);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+    }
+
+    .top-banner-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-title { font-size: 18px; font-weight: 800; }
+    .banner-sub { font-size: 13px; font-weight: 600; }
+
+    .gps-pill {
+      background: var(--white);
+      border: 1px solid var(--black);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    /* App Grid (inspired by example image) */
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 600px) {
+      .app-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .app-tile {
+      background: var(--white);
+      border: 1.5px solid var(--black);
+      border-radius: 18px;
+      padding: 18px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .app-tile:hover {
+      background: var(--sage-light);
+      transform: translateY(-2px);
+    }
+
+    .app-tile.active {
+      background: var(--sage);
+    }
+
+    .tile-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: var(--sage-light);
+      border: 1.5px solid var(--black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .tile-label { font-size: 14px; font-weight: 700; color: var(--black); }
+
+    /* Feature Panel */
+    .feature-panel {
+      background: var(--white);
+      border: 1.5px solid var(--black);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #FAFDFB;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--sage-dark);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 16px;
+      background: var(--sage-light);
+      border: 1px solid var(--black);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 18px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--sage-dark);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .list-card {
+      border: 1px solid var(--black);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: var(--sage-light);
+    }
+
+    .map-box {
+      height: 320px;
+      width: 100%;
+      border-radius: 14px;
+      border: 1.5px solid var(--black);
+      margin-bottom: 14px;
+      z-index: 1;
+    }
+
+    .help-option-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--black);
+      background: var(--white);
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+
+    .help-option-btn:hover { background: var(--sage); }
+
+    /* Lower-left StartAl toggle & chat */
+    .startal-toggle {
+      position: fixed;
+      left: 16px;
+      bottom: 62px;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--black);
+      color: var(--white);
+      border: 2px solid var(--sage);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    }
+
+    .startal-box {
+      position: fixed;
+      left: 16px;
+      bottom: 118px;
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 16px;
+      padding: 14px;
+      z-index: 900;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .startal-messages {
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .msg { padding: 8px 10px; border-radius: 10px; margin-bottom: 6px; }
+    .msg-ai { background: var(--sage-light); border: 1px solid var(--border); }
+    .msg-user { background: var(--black); color: var(--white); text-align: right; }
+
+    /* Horizontal Disaster News Ticker at Bottom */
+    .news-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--black);
+      color: var(--white);
+      border-top: 2px solid var(--sage);
+      padding: 10px 0;
+      overflow: hidden;
+      z-index: 800;
+    }
+
+    .news-track {
+      display: flex;
+      gap: 28px;
+      white-space: nowrap;
+      padding-left: 16px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .news-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      background: #222924;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--sage);
+    }
+
+    /* Modal for Terms & Conditions */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-card {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 18px;
+      max-width: 440px;
+      width: 100%;
+      padding: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <section id="loginScreen" class="login-wrapper">
+    <div class="login-card">
+      <span class="brand-badge">DISASTER RELIEF &amp; RECOVERY</span>
+      <h1>ReStart, together.</h1>
+      <p class="tagline">
+        A relief and recovery app designed to prepare, guide, care, and connect communities struck with natural disasters.
+      </p>
+      <label for="nricInput">Enter your NRIC/Masukkan No. Kad Pengenalan anda :</label>
+      <input id="nricInput" type="text" placeholder="e.g. 980512-14-5678" />
+      <button class="btn btn-primary" onclick="handleLogin()">Continue / Teruskan</button>
+    </div>
+  </section>
+
+  <!-- MAIN APP SCREEN -->
+  <div id="appScreen" style="display:none;">
+    <header class="top-banner">
+      <div class="top-banner-inner">
+        <div>
+          <div class="banner-title">helping you through tough times</div>
+          <div class="banner-sub">ReStart, together. — NRIC: <span id="activeNricLabel"></span></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="gpsStatus" class="gps-pill">GPS: Detecting...</span>
+          <button class="btn btn-outline" style="width:auto; padding:6px 12px;" onclick="logout()">Switch NRIC</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 9 FEATURES GRID -->
+      <div class="app-grid">
+        <div class="app-tile active" id="tile-profile" onclick="openFeature('profile')">
+          <div class="tile-icon">👤</div>
+          <div class="tile-label">1. Profile</div>
+        </div>
+        <div class="app-tile" id="tile-prep" onclick="openFeature('prep')">
+          <div class="tile-icon">☑️</div>
+          <div class="tile-label">2. Preparation Checklist</div>
+        </div>
+        <div class="app-tile" id="tile-emergency" onclick="openFeature('emergency')">
+          <div class="tile-icon">📞</div>
+          <div class="tile-label">3. Emergency Contact</div>
+        </div>
+        <div class="app-tile" id="tile-routes" onclick="openFeature('routes')">
+          <div class="tile-icon">🛣️</div>
+          <div class="tile-label">4. Routes</div>
+        </div>
+        <div class="app-tile" id="tile-pps" onclick="openFeature('pps')">
+          <div class="tile-icon">🏠</div>
+          <div class="tile-label">5. PPS Near Me</div>
+        </div>
+        <div class="app-tile" id="tile-helpnow" onclick="openFeature('helpnow')">
+          <div class="tile-icon">🤝</div>
+          <div class="tile-label">6. HelpNow</div>
+        </div>
+        <div class="app-tile" id="tile-safety" onclick="openFeature('safety')">
+          <div class="tile-icon">🏡</div>
+          <div class="tile-label">7. Safety Checklist</div>
+        </div>
+        <div class="app-tile" id="tile-lostfound" onclick="openFeature('lostfound')">
+          <div class="tile-icon">🤷</div>
+          <div class="tile-label">8. Lost and Found</div>
+        </div>
+        <div class="app-tile" id="tile-health" onclick="openFeature('health')">
+          <div class="tile-icon">➕</div>
+          <div class="tile-label">9. Health</div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC FEATURE CONTENT -->
+      <section id="featurePanel" class="feature-panel"></section>
+    </main>
+  </div>
+
+  <!-- TERMS & CONDITIONS POPUP BEFORE SAVING PROFILE -->
+  <div id="termsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-bottom:10px;">Terms &amp; Conditions</h3>
+      <p style="font-size:13px; line-height:1.5; color:var(--muted); margin-bottom:14px;">
+        By saving your profile, you agree to share necessary personal, medical, and location details with authorized relief coordinators during disaster response and recovery operations.
+      </p>
+      <label class="check-item" style="margin-bottom:16px;">
+        <input type="checkbox" id="agreeTermsCheckbox" />
+        <span style="font-size:13px;">I agree to the Terms and Conditions</span>
+      </label>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-outline" onclick="closeTermsModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmSaveProfile()">Confirm &amp; Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOWER-LEFT STARTAL AI ASSISTANT -->
+  <div id="startalBox" class="startal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong>🌐🎧 StartAl Assistant</strong>
+      <button onclick="toggleStartAl()" style="background:none; border:none; font-weight:bold; cursor:pointer;">✕</button>
+    </div>
+    <div id="startalMessages" class="startal-messages">
+      <div class="msg msg-ai">Hi! I'm <strong>StartAl</strong>. Ask me about nearby PPS, emergency checklists, safety checks, or help tickets.</div>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <input id="startalInput" type="text" placeholder="Ask StartAl..." style="margin:0;" onkeydown="if(event.key==='Enter') sendStartAl()" />
+      <button class="btn btn-dark" style="width:auto; padding:8px 12px;" onclick="sendStartAl()">Send</button>
+    </div>
+  </div>
+
+  <button class="startal-toggle" onclick="toggleStartAl()">
+    <span>🌐🎧</span>
+    <span>StartAl</span>
+  </button>
+
+  <!-- LOWER HORIZONTAL SCROLL NATURAL DISASTER NEWS -->
+  <footer class="news-footer">
+    <div class="news-track" id="disasterNewsTrack">
+      <div class="news-chip">🇲🇾 <strong>Local Flood Alert:</strong> Monsoon rain advisory active in low-lying river basins; stay tuned to PPS updates.</div>
+      <div class="news-chip">🌏 <strong>Regional Seismic Update:</strong> Monitoring coastal tremors; check structural wall cracks and gas lines.</div>
+      <div class="news-chip">🌧️ <strong>Landslide Watch:</strong> Hillslope routes experiencing partial debris; use Routes map before traveling.</div>
+      <div class="news-chip">🌐 <strong>Global Weather Watch:</strong> Tropical storm preparedness advisories issued across Southeast Asia.</div>
+    </div>
+  </footer>
+
+  <script>
+    // Change to your hosted Java backend URL when deployed, e.g. https://your-backend.onrender.com
+    const API_BASE = "http://localhost:8080";
+
+    let currentNric = "";
+    let userCoords = { lat: 3.1390, lng: 101.6869 }; // Default Kuala Lumpur fallback
+    let mapInstance = null;
+
+    const PREP_ITEMS = [
+      "Personal documents",
+      "Natural disasters insurance",
+      "Medications",
+      "Flashlights",
+      "Bottled water (minimum 7-days supply)",
+      "Ready-to-eat food",
+      "Walkie talkies",
+      "Radios",
+      "Powerbanks and batteries",
+      "Whistle"
+    ];
+
+    const SAFETY_ITEMS = [
+      "Cracks in walls",
+      "Harmful animals",
+      "Electricity",
+      "Gas smell",
+      "Molds"
+    ];
+
+    const HELP_OPTIONS = [
+      "Send water and food to my residence",
+      "Send medication to my residence",
+      "Urgent evacuation involving elderly and children",
+      "4WD vehicle needed",
+      "Power outage at my residence"
+    ];
+
+    const PPS_CENTERS = [
+      {
+        name: "Dewan Komuniti Taman Melati",
+        lat: 3.2245, lng: 101.7240,
+        minCap: 50, maxCap: 450, civilians: 185,
+        picPhone: "03-4108 1122"
+      },
+      {
+        name: "SK Seri Mega Relief Hall",
+        lat: 3.1050, lng: 101.6450,
+        minCap: 40, maxCap: 320, civilians: 120,
+        picPhone: "03-7956 3344"
+      },
+      {
+        name: "Balai Raya Lembah Jaya",
+        lat: 3.1780, lng: 101.7620,
+        minCap: 30, maxCap: 250, civilians: 94,
+        picPhone: "03-4251 7788"
+      }
+    ];
+
+    function handleLogin() {
+      const val = document.getElementById("nricInput").value.trim();
+      if (!val) {
+        alert("Please enter your NRIC / Masukkan No. Kad Pengenalan anda.");
+        return;
+      }
+      currentNric = val;
+      document.getElementById("activeNricLabel").textContent = currentNric;
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      detectGPS();
+      loadProfileFromBackendOrLocal();
+      openFeature("profile");
+    }
+
+    function logout() {
+      currentNric = "";
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "flex";
+    }
+
+    function detectGPS() {
+      const statusEl = document.getElementById("gpsStatus");
+      if (!navigator.geolocation) {
+        statusEl.textContent = `GPS: Fallback (${userCoords.lat.toFixed(2)}, ${userCoords.lng.toFixed(2)})`;
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          statusEl.textContent = `GPS: ${userCoords.lat.toFixed(3)}, ${userCoords.lng.toFixed(3)}`;
+        },
+        () => {
+          statusEl.textContent = `GPS: Approx (${userCoords.lat.toFixed(2)}, ${userCoords.lng.toFixed(2)})`;
+        }
+      );
+    }
+
+    function openFeature(name) {
+      document.querySelectorAll(".app-tile").forEach(el => el.classList.remove("active"));
+      const tile = document.getElementById("tile-" + name);
+      if (tile) tile.classList.add("active");
+
+      const panel = document.getElementById("featurePanel");
+      if (name === "profile") renderProfile(panel);
+      else if (name === "prep") renderPrepChecklist(panel);
+      else if (name === "emergency") renderEmergencyContacts(panel);
+      else if (name === "routes") renderRoutesMap(panel);
+      else if (name === "pps") renderPpsNearMe(panel);
+      else if (name === "helpnow") renderHelpNow(panel);
+      else if (name === "safety") renderSafetyChecklist(panel);
+      else if (name === "lostfound") renderLostAndFound(panel);
+      else if (name === "health") renderHealth(panel);
+    }
+
+    // ---------------- 1. PROFILE ----------------
+    function getProfileKey() { return `restart_profile_${currentNric}`; }
+
+    function getProfileData() {
+      const raw = localStorage.getItem(getProfileKey());
+      return raw ? JSON.parse(raw) : {
+        name: "", ic: currentNric, address: "", emergencyContact: "",
+        familyCount: 0, familyMembers: [],
+        bloodType: "", allergies: "", okuStatus: "No", okuReg: "",
+        medication: "", medSchedule: ""
+      };
+    }
+
+    async function loadProfileFromBackendOrLocal() {
+      try {
+        const res = await fetch(`${API_BASE}/api/profile?nric=${encodeURIComponent(currentNric)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.nric) {
+            localStorage.setItem(getProfileKey(), JSON.stringify(data));
+          }
+        }
+      } catch (_) {
+        // Backend offline; localStorage still works seamlessly
+      }
+    }
+
+    function renderProfile(panel) {
+      const p = getProfileData();
+      const famCount = Number(p.familyCount || 0);
+      let famHtml = "";
+      for (let i = 0; i < famCount; i++) {
+        const m = (p.familyMembers && p.familyMembers[i]) || { name: "", age: "", phone: "" };
+        famHtml += `
+          <div class="list-card">
+            <strong>Family Member #${i + 1} (Optional)</strong>
+            <div class="grid-2" style="margin-top:8px;">
+              <input type="text" placeholder="Name" value="${escapeHtml(m.name || "")}" id="famName_${i}" />
+              <input type="number" placeholder="Age" value="${escapeHtml(m.age || "")}" id="famAge_${i}" />
+              <input type="text" placeholder="Contact Number" value="${escapeHtml(m.phone || "")}" id="famPhone_${i}" />
+            </div>
+          </div>
+        `;
+      }
+
+      panel.innerHTML = `
+        <div class="panel-header">
+          <h2>1. Profile (NRIC: ${escapeHtml(currentNric)})</h2>
+        </div>
+        <div class="grid-2">
+          <div><label>Name</label><input id="pName" type="text" value="${escapeHtml(p.name)}" /></div>
+          <div><label>IC Number</label><input id="pIc" type="text" value="${escapeHtml(p.ic || currentNric)}" /></div>
+        </div>
+        <label>Address</label>
+        <input id="pAddress" type="text" value="${escapeHtml(p.address)}" />
+        <div class="grid-2">
+          <div><label>Emergency Contact</label><input id="pEmerg" type="text" value="${escapeHtml(p.emergencyContact)}" /></div>
+          <div><label>Number of Family Members</label><input id="pFamCount" type="number" min="0" max="15" value="${famCount}" onchange="updateFamilyFields()" /></div>
+        </div>
+        <div id="familyFieldsContainer">${famHtml}</div>
+        <div class="grid-2">
+          <div><label>Blood Type</label><input id="pBlood" type="text" placeholder="e.g. O+" value="${escapeHtml(p.bloodType)}" /></div>
+          <div><label>Allergies</label><input id="pAllergies" type="text" value="${escapeHtml(p.allergies)}" /></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>OKU Status</label>
+            <select id="pOkuStatus">
+              <option value="No" ${p.okuStatus === "No" ? "selected" : ""}>No</option>
+              <option value="Yes" ${p.okuStatus === "Yes" ? "selected" : ""}>Yes</option>
+            </select>
+          </div>
+          <div><label>OKU Registration (if any)</label><input id="pOkuReg" type="text" value="${escapeHtml(p.okuReg)}" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Medication Intake</label><input id="pMed" type="text" value="${escapeHtml(p.medication)}" /></div>
+          <div><label>Medication Intake Schedule (if any)</label><input id="pMedSched" type="text" value="${escapeHtml(p.medSchedule)}" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="openTermsModal()">Save Profile</button>
+      `;
+    }
+
+    function updateFamilyFields() {
+      const existing = getProfileData();
+      existing.familyCount = Number(document.getElementById("pFamCount").value || 0);
+      existing.name = document.getElementById("pName").value;
+      existing.ic = document.getElementById("pIc").value;
+      existing.address = document.getElementById("pAddress").value;
+      existing.emergencyContact = document.getElementById("pEmerg").value;
+      existing.bloodType = document.getElementById("pBlood").value;
+      existing.allergies = document.getElementById("pAllergies").value;
+      existing.okuStatus = document.getElementById("pOkuStatus").value;
+      existing.okuReg = document.getElementById("pOkuReg").value;
+      existing.medication = document.getElementById("pMed").value;
+      existing.medSchedule = document.getElementById("pMedSched").value;
+      localStorage.setItem(getProfileKey(), JSON.stringify(existing));
+      renderProfile(document.getElementById("featurePanel"));
+    }
+
+    function openTermsModal() {
+      document.getElementById("agreeTermsCheckbox").checked = false;
+      document.getElementById("termsModal").style.display = "flex";
+    }
+
+    function closeTermsModal() {
+      document.getElementById("termsModal").style.display = "none";
+    }
+
+    async function confirmSaveProfile() {
+      if (!document.getElementById("agreeTermsCheckbox").checked) {
+        alert("Please tick the box to agree to the Terms and Conditions first.");
+        return;
+      }
+      const famCount = Number(document.getElementById("pFamCount").value || 0);
+      const familyMembers = [];
+      for (let i = 0; i < famCount; i++) {
+        familyMembers.push({
+          name: document.getElementById(`famName_${i}`)?.value || "",
+          age: document.getElementById(`famAge_${i}`)?.value || "",
+          phone: document.getElementById(`famPhone_${i}`)?.value || ""
+        });
+      }
+
+      const payload = {
+        nric: currentNric,
+        name: document.getElementById("pName").value,
+        ic: document.getElementById("pIc").value,
+        address: document.getElementById("pAddress").value,
+        emergencyContact: document.getElementById("pEmerg").value,
+        familyCount: famCount,
+        familyMembers,
+        bloodType: document.getElementById("pBlood").value,
+        allergies: document.getElementById("pAllergies").value,
+        okuStatus: document.getElementById("pOkuStatus").value,
+        okuReg: document.getElementById("pOkuReg").value,
+        medication: document.getElementById("pMed").value,
+        medSchedule: document.getElementById("pMedSched").value
+      };
+
+      localStorage.setItem(getProfileKey(), JSON.stringify(payload));
+      try {
+        await fetch(`${API_BASE}/api/profile`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (_) {}
+
+      closeTermsModal();
+      alert("Profile saved and displayed!");
+      renderProfile(document.getElementById("featurePanel"));
+    }
+
+    // ---------------- 2. PREPARATION CHECKLIST ----------------
+    function renderPrepChecklist(panel) {
+      const key = `restart_prep_${currentNric}`;
+      const checked = JSON.parse(localStorage.getItem(key) || "[]");
+      const pct = Math.round((checked.length / PREP_ITEMS.length) * 100);
+
+      panel.innerHTML = `
+        <div class="panel-header"><h2>2. Preparation Checklist</h2></div>
+        <p style="font-weight:700;">Progress: <span id="prepPct">${pct}%</span> (${checked.length}/${PREP_ITEMS.length})</p>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="prepBar" style="width:${pct}%;"></div></div>
+        ${PREP_ITEMS.map((item, idx) => `
+          <label class="check-item">
+            <input type="checkbox" ${checked.includes(idx) ? "checked" : ""} onchange="togglePrep(${idx})" />
+            <span>${escapeHtml(item)}</span>
+          </label>
+        `).join("")}
+      `;
+    }
+
+    function togglePrep(idx) {
+      const key = `restart_prep_${currentNric}`;
+      let checked = JSON.parse(localStorage.getItem(key) || "[]");
+      if (checked.includes(idx)) checked = checked.filter(x => x !== idx);
+      else checked.push(idx);
+      localStorage.setItem(key, JSON.stringify(checked));
+      const pct = Math.round((checked.length / PREP_ITEMS.length) * 100);
+      document.getElementById("prepPct").textContent = `${pct}% (${checked.length}/${PREP_ITEMS.length})`;
+      document.getElementById("prepBar").style.width = `${pct}%`;
+    }
+
+    // ---------------- 3. EMERGENCY CONTACT ----------------
+    function renderEmergencyContacts(panel) {
+      const key = `restart_contacts_${currentNric}`;
+      const contacts = JSON.parse(localStorage.getItem(key) || '[{"name":"Emergency Services (MERS)","age":"-","relation":"Hotline","phone":"999"}]');
+
+      panel.innerHTML = `
+        <div class="panel-header"><h2>3. Emergency Contact</h2></div>
+        <div id="contactsList">
+          ${contacts.map(c => `
+            <div class="list-card">
+              <strong>${escapeHtml(c.name)}</strong> (Age: ${escapeHtml(c.age)}) — <em>${escapeHtml(c.relation)}</em><br/>
+              📞 ${escapeHtml(c.phone)}
+            </div>
+          `).join("")}
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <input id="cName" type="text" placeholder="Name" />
+          <input id="cAge" type="number" placeholder="Age" />
+          <input id="cRelation" type="text" placeholder="Relation (e.g. Mother, Neighbor)" />
+          <input id="cPhone" type="text" placeholder="Contact Number" />
+        </div>
+        <button class="btn btn-primary" onclick="addEmergencyContact()">＋ Add Emergency Contact</button>
+      `;
+    }
+
+    function addEmergencyContact() {
+      const name = document.getElementById("cName").value.trim();
+      const age = document.getElementById("cAge").value.trim() || "-";
+      const relation = document.getElementById("cRelation").value.trim() || "Contact";
+      const phone = document.getElementById("cPhone").value.trim();
+      if (!name || !phone) {
+        alert("Please enter contact name and phone number.");
+        return;
+      }
+      const key = `restart_contacts_${currentNric}`;
+      const contacts = JSON.parse(localStorage.getItem(key) || "[]");
+      contacts.push({ name, age, relation, phone });
+      localStorage.setItem(key, JSON.stringify(contacts));
+      renderEmergencyContacts(document.getElementById("featurePanel"));
+    }
+
+    // ---------------- 4. ROUTES (GPS MAP + OBSTRUCTED ROUTES) ----------------
+    function renderRoutesMap(panel) {
+      panel.innerHTML = `
+        <div class="panel-header"><h2>4. Routes (GPS &amp; Disaster Obstructions)</h2></div>
+        <div id="routesMap" class="map-box"></div>
+        <div class="list-card">
+          <strong>⚠️ Obstructed Route A:</strong> Flash flood &amp; fallen trees reported along low-lying river road. Avoid and use elevated highway.<br/>
+          <strong>⚠️ Obstructed Route B:</strong> Landslide debris near hillside bend.
+        </div>
+      `;
+      initLeafletMap("routesMap", () => {
+        // Example obstructed route segment
+        const blockedLine = L.polyline([
+          [userCoords.lat + 0.012, userCoords.lng - 0.015],
+          [userCoords.lat + 0.022, userCoords.lng + 0.008]
+        ], { color: "red", weight: 6, dashArray: "8, 8" }).addTo(mapInstance);
+        blockedLine.bindPopup("🚫 Obstructed Route: Flood / Landslide");
+      });
+    }
+
+    // ---------------- 5. PPS NEAR ME (20KM RADIUS + HOME MARKERS) ----------------
+    function renderPpsNearMe(panel) {
+      const nearby = PPS_CENTERS.map(pps => ({
+        ...pps,
+        distanceKm: haversineKm(userCoords.lat, userCoords.lng, pps.lat, pps.lng)
+      })).filter(p => p.distanceKm <= 20);
+
+      panel.innerHTML = `
+        <div class="panel-header"><h2>5. PPS Near Me (Within 20 km Radius)</h2></div>
+        <div id="ppsMap" class="map-box"></div>
+        <div id="ppsDetails" class="list-card">Click a 🏠 PPS marker on the map or select a PPS below to view capacity, civilians, and PIC phone.</div>
+        ${nearby.map((p, i) => `
+          <div class="list-card" style="cursor:pointer;" onclick="showPpsInfo(${i})">
+            <strong>🏠 ${escapeHtml(p.name)}</strong> — <strong>${p.distanceKm.toFixed(1)} km away</strong>
+          </div>
+        `).join("")}
+      `;
+
+      initLeafletMap("ppsMap", () => {
+        const homeIcon = L.divIcon({
+          html: '<div style="font-size:26px; line-height:1;">🏠</div>',
+          className: "",
+          iconSize: [30, 30]
+        });
+        nearby.forEach((p, idx) => {
+          const marker = L.marker([p.lat, p.lng], { icon: homeIcon }).addTo(mapInstance);
+          marker.on("click", () => showPpsInfo(idx));
+        });
+      });
+
+      window._nearbyPps = nearby;
+    }
+
+    function showPpsInfo(idx) {
+      const p = (window._nearbyPps || [])[idx];
+      if (!p) return;
+      document.getElementById("ppsDetails").innerHTML = `
+        <h3>🏠 ${escapeHtml(p.name)}</h3>
+        <p><strong>Distance from you:</strong> ${p.distanceKm.toFixed(1)} km</p>
+        <p><strong>Capacity (Min / Max):</strong> ${p.minCap} – ${p.maxCap} people</p>
+        <p><strong>Real-time Civilians at PPS:</strong> ${p.civilians}</p>
+        <p><strong>Person-in-Charge (PIC) Contact:</strong> ${escapeHtml(p.picPhone)}</p>
+      `;
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function initLeafletMap(containerId, onReady) {
+      if (mapInstance) {
+        mapInstance.remove();
+        mapInstance = null;
+      }
+      mapInstance = L.map(containerId).setView([userCoords.lat, userCoords.lng], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(mapInstance);
+      L.marker([userCoords.lat, userCoords.lng]).addTo(mapInstance).bindPopup("📍 You are here (GPS)");
+      if (onReady) onReady();
+    }
+
+    // ---------------- 6. HELPNOW (HELP TICKET SYSTEM) ----------------
+    function renderHelpNow(panel) {
+      const tickets = JSON.parse(localStorage.getItem(`restart_tickets_${currentNric}`) || "[]");
+      panel.innerHTML = `
+        <div class="panel-header"><h2>6. HelpNow (Request Relief Assistance)</h2></div>
+        <p style="margin-bottom:12px; color:var(--muted);">Select an option below to dispatch a help ticket for NRIC <strong>${escapeHtml(currentNric)}</strong>:</p>
+        ${HELP_OPTIONS.map(opt => `
+          <button class="help-option-btn" onclick="submitHelpTicket('${escapeHtml(opt)}')">🤝 ${escapeHtml(opt)}</button>
+        `).join("")}
+        <h3 style="margin-top:18px; margin-bottom:8px;">Your Submitted Tickets</h3>
+        ${tickets.length === 0 ? '<p style="font-size:13px; color:var(--muted);">No tickets submitted yet.</p>' :
+          tickets.map(t => `<div class="list-card"><strong>${escapeHtml(t.option)}</strong><br/><small>Status: Dispatched • ${escapeHtml(t.time)}</small></div>`).join("")
+        }
+      `;
+    }
+
+    async function submitHelpTicket(option) {
+      const ticket = {
+        nric: currentNric,
+        option,
+        coords: userCoords,
+        time: new Date().toLocaleString()
+      };
+      const key = `restart_tickets_${currentNric}`;
+      const tickets = JSON.parse(localStorage.getItem(key) || "[]");
+      tickets.unshift(ticket);
+      localStorage.setItem(key, JSON.stringify(tickets));
+
+      try {
+        await fetch(`${API_BASE}/api/help-tickets`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(ticket)
+        });
+      } catch (_) {}
+
+      alert(`Help request sent: "${option}"`);
+      renderHelpNow(document.getElementById("featurePanel"));
+    }
+
+    // ---------------- 7. SAFETY CHECKLIST ----------------
+    function renderSafetyChecklist(panel) {
+      const key = `restart_safety_${currentNric}`;
+      const checked = JSON.parse(localStorage.getItem(key) || "[]");
+
+      panel.innerHTML = `
+        <div class="panel-header"><h2>7. Safety Checklist</h2></div>
+        <p style="margin-bottom:12px; color:var(--muted);">Inspect your home and tick hazards you have checked or noticed:</p>
+        ${SAFETY_ITEMS.map((item, idx) => `
+          <label class="check-item">
+            <input type="checkbox" ${checked.includes(idx) ? "checked" : ""} onchange="toggleSafety(${idx})" />
+            <span>${escapeHtml(item)}</span>
+          </label>
+        `).join("")}
+      `;
+    }
+
+    function toggleSafety(idx) {
+      const key = `restart_safety_${currentNric}`;
+      let checked = JSON.parse(localStorage.getItem(key) || "[]");
+      if (checked.includes(idx)) checked = checked.filter(x => x !== idx);
+      else checked.push(idx);
+      localStorage.setItem(key, JSON.stringify(checked));
+    }
+
+    // ---------------- 8. LOST AND FOUND ----------------
+    function renderLostAndFound(panel) {
+      const key = `restart_lost_${currentNric}`;
+      const items = JSON.parse(localStorage.getItem(key) || "[]");
+      panel.innerHTML = `
+        <div class="panel-header"><h2>8. Lost and Found</h2></div>
+        <label>Lost Item Description</label>
+        <input id="lostItem" type="text" placeholder="e.g. MyKad, school bag, medication pouch" />
+        <label>Location / Region</label>
+        <input id="lostRegion" type="text" placeholder="e.g. Taman Melati / Setapak" />
+        <button class="btn btn-primary" onclick="submitLostItem()">Report Lost Item &amp; Find Collection PPS</button>
+        <div style="margin-top:16px;">
+          ${items.map(it => `
+            <div class="list-card">
+              <strong>Item:</strong> ${escapeHtml(it.item)} (${escapeHtml(it.region)})<br/>
+              <strong>Collection Point:</strong> Nearest PPS — <em>${escapeHtml(it.nearestPps)}</em>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    async function submitLostItem() {
+      const item = document.getElementById("lostItem").value.trim();
+      const region = document.getElementById("lostRegion").value.trim();
+      if (!item || !region) {
+        alert("Please enter both the lost item and your region.");
+        return;
+      }
+      const nearest = PPS_CENTERS[0].name;
+      const entry = { nric: currentNric, item, region, nearestPps: nearest, time: new Date().toLocaleString() };
+      const key = `restart_lost_${currentNric}`;
+      const items = JSON.parse(localStorage.getItem(key) || "[]");
+      items.unshift(entry);
+      localStorage.setItem(key, JSON.stringify(items));
+
+      try {
+        await fetch(`${API_BASE}/api/lost-found`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry)
+        });
+      } catch (_) {}
+
+      renderLostAndFound(document.getElementById("featurePanel"));
+    }
+
+    // ---------------- 9. HEALTH ----------------
+    function renderHealth(panel) {
+      const p = getProfileData();
+      panel.innerHTML = `
+        <div class="panel-header"><h2>9. Health &amp; First Aid</h2></div>
+        <div class="list-card">
+          <strong>Your Saved Health Info:</strong><br/>
+          Blood Type: <strong>${escapeHtml(p.bloodType || "Not set")}</strong> |
+          Allergies: <strong>${escapeHtml(p.allergies || "None listed")}</strong> |
+          OKU Status: <strong>${escapeHtml(p.okuStatus || "No")}</strong><br/>
+          Medication: <strong>${escapeHtml(p.medication || "None listed")}</strong> (${escapeHtml(p.medSchedule || "No schedule")})
+        </div>
+        <div class="check-item">🩹 Clean minor cuts with clean water and sterile bandages; watch for redness or fever.</div>
+        <div class="check-item">💧 Stay hydrated with safe boiled or bottled water to prevent heat or waterborne illness.</div>
+        <div class="check-item">🚨 If you smell gas or feel dizzy/short of breath, move to fresh air immediately and seek medical help.</div>
+      `;
+    }
+
+    // ---------------- STARTAL AI ASSISTANT ----------------
+    function toggleStartAl() {
+      const box = document.getElementById("startalBox");
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    }
+
+    function sendStartAl() {
+      const input = document.getElementById("startalInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const msgs = document.getElementById("startalMessages");
+      msgs.innerHTML += `<div class="msg msg-user">${escapeHtml(text)}</div>`;
+
+      const lower = text.toLowerCase();
+      let reply = "Stay safe! Check 'PPS Near Me' for relief centers within 20 km, 'Routes' for road obstructions, or 'HelpNow' to request urgent assistance.";
+      if (lower.includes("pps") || lower.includes("shelter") || lower.includes("near")) {
+        reply = `Nearest PPS is ${PPS_CENTERS[0].name} (PIC: ${PPS_CENTERS[0].picPhone}). Open '5. PPS Near Me' for live map details.`;
+      } else if (lower.includes("water") || lower.includes("food") || lower.includes("help") || lower.includes("4wd")) {
+        reply = "You can request water, food, medication, elderly/children evacuation, or a 4WD vehicle under '6. HelpNow'.";
+      } else if (lower.includes("checklist") || lower.includes("pack")) {
+        reply = "Open '2. Preparation Checklist' to track your 10 essential disaster items with a live percentage bar.";
+      }
+
+      msgs.innerHTML += `<div class="msg msg-ai">${escapeHtml(reply)}</div>`;
+      msgs.scrollTop = msgs.scrollHeight;
+      input.value = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
